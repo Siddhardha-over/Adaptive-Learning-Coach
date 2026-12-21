@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adaptive Learning Coach</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+        }
+
+        header {
+            padding: 22px 8%;
+            background: #172338;
+            border-bottom: 1px solid #293750;
+        }
+
+        header h2 {
+            margin: 0;
+            color: #8b9cff;
+        }
+
+        main {
+            max-width: 850px;
+            margin: 45px auto;
+            padding: 20px;
+        }
+
+        .card {
+            background: #1b2940;
+            padding: 28px;
+            border-radius: 15px;
+            margin-bottom: 22px;
+        }
+
+        h1 {
+            font-size: 30px;
+        }
+
+        p {
+            color: #b8c4d8;
+            line-height: 1.6;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            font-weight: bold;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 14px;
+            border-radius: 8px;
+            border: 1px solid #394a65;
+            background: #101827;
+            color: white;
+            font-size: 15px;
+        }
+
+        textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 22px;
+            padding: 14px 24px;
+            border: none;
+            border-radius: 8px;
+            background: #7589ff;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #5e72e8;
+        }
+
+        #result {
+            display: none;
+        }
+
+        .score {
+            font-size: 38px;
+            font-weight: bold;
+            color: #7ef0b0;
+        }
+
+        li {
+            margin: 10px 0;
+            color: #d6deec;
+        }
+
+        #status {
+            margin-top: 15px;
+            color: #aab8d0;
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h2>🎓 Adaptive Learning Coach</h2>
+</header>
+
+<main>
+    <section class="card">
+        <h1>Learn smarter. Improve faster.</h1>
+        <p>
+            Submit your answer and let AI evaluate your understanding,
+            identify weak topics and create a personalized study plan.
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Student Assessment</h2>
+
+        <label>Subject / Syllabus</label>
+        <input id="syllabus" placeholder="Example: Engineering Mechanics">
+
+        <label>Question</label>
+        <textarea id="question" placeholder="Enter your question"></textarea>
+
+        <label>Your Answer</label>
+        <textarea id="answer" placeholder="Write your answer here"></textarea>
+
+        <button id="analyzeBtn" onclick="analyzeAnswer()">
+            Analyze My Answer
+        </button>
+
+        <p id="status"></p>
+    </section>
+
+    
+
+<section class="card">
+  <h2>Student Profile</h2>
+  <label>Select Student</label>
+  <select id="studentSelect" style="width:100%;padding:12px">
+    <option value="">Loading students...</option>
+  </select>
+  <label>Create New Student</label>
+  <input id="newStudentName" placeholder="Enter student name">
+  <button onclick="createStudent()">Create Profile</button>
+  <p id="profileStatus"></p>
+</section>
+
+<section class="card" id="dashboard" style="display:none">
+  <h2 id="dashboardName">Learning Dashboard</h2>
+  <p>Assessment attempts: <strong id="totalAttempts">0</strong></p>
+  <p>Average score: <strong id="averageScore">—</strong></p>
+  <p>Latest score: <strong id="latestScore">—</strong></p>
+  <p>Next difficulty: <strong id="nextDifficulty">beginner</strong></p>
+  <h3>Weak Topics</h3><ul id="dashboardWeak"></ul>
+  <h3>Strong Topics</h3><ul id="dashboardStrong"></ul>
+  <h3>Practice Performance</h3>
+  <p>Attempts: <strong id="practiceAttempts">0</strong></p>
+  <p>Average: <strong id="practiceAverage">—</strong></p>
+  <p>Correct: <strong id="practiceCorrect">0</strong></p>
+  <p>Incorrect: <strong id="practiceIncorrect">0</strong></p>
+  <h3>Topic Performance</h3><ul id="topicPerformance"></ul>
+  <h3>Recent Practice</h3><ul id="practiceHistory"></ul>
+</section>
+
+<section class="card">
+<h2>AI Adaptive Lesson</h2>
+<p>Generate a personalised lesson based on your subject and learning history.</p>
+<button id="lessonBtn" onclick="generateLesson()">Generate Adaptive Lesson</button>
+<p id="lessonStatus"></p>
+
+<div id="lessonResult" style="display:none">
+  <h2 id="lessonTitle"></h2>
+  <p><strong>Target topic:</strong> <span id="lessonTopic"></span></p>
+  <h3>Learning Objective</h3>
+  <p id="lessonObjective"></p>
+  <h3>Explanation</h3>
+  <p id="lessonExplanation"></p>
+  <h3>Worked Example</h3>
+  <p id="lessonExample" style="white-space:pre-line"></p>
+  <h3>Practice Questions</h3>
+  <div id="lessonQuestions"></div>
+  <h3>Key Takeaways</h3>
+  <ul id="lessonTakeaways"></ul>
+</div>
+</section>
+
+<section class="card" id="result">
+        <h2>AI Evaluation</h2>
+        <div class="score" id="score"></div>
+
+        <h3>Understanding</h3>
+        <p id="understanding"></p>
+
+        <h3>Weak Topics</h3>
+        <ul id="weakTopics"></ul>
+
+        <h3>Personalized Study Plan</h3>
+        <ul id="studyPlan"></ul>
+
+        <h3>Practice Questions</h3>
+        <ul id="practiceQuestions"></ul>
+
+        <h3>AI Feedback</h3>
+        <p id="feedback"></p>
+    </section>
+</main>
+
+<script>
+async function analyzeAnswer() {
+    const syllabus = document.getElementById("syllabus").value.trim();
+    const question = document.getElementById("question").value.trim();
+    const answer = document.getElementById("answer").value.trim();
+
+    if (!question || !answer) {
+        alert("Please enter both a question and your answer.");
+        return;
+    }
+
+    const button = document.getElementById("analyzeBtn");
+    const status = document.getElementById("status");
+
+    button.disabled = true;
+    button.textContent = "Analyzing...";
+    status.textContent = "AI is evaluating your answer. Please wait...";
+
+    try {
+        const response = await fetch("/analyze", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                syllabus,
+                question,
+                answer
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Analysis failed.");
+        }
+
+        document.getElementById("result").style.display = "block";
+        document.getElementById("score").textContent = data.score + "/100";
+        document.getElementById("understanding").textContent = data.understanding;
+        document.getElementById("feedback").textContent = data.feedback;
+
+        showList("weakTopics", data.weak_topics);
+        showList("studyPlan", data.study_plan);
+        showList("practiceQuestions", data.practice_questions);
+
+        status.textContent = "Evaluation completed successfully!";
+        document.getElementById("result").scrollIntoView({
+            behavior: "smooth"
+        });
+
+    } catch (error) {
+        status.textContent = "Error: " + error.message;
+    } finally {
+        button.disabled = false;
+        button.textContent = "Analyze My Answer";
+    }
+}
+
+function showList(id, items) {
+    const list = document.getElementById(id);
+    list.replaceChildren();
+
+    (items || []).forEach(item => {
+        const li = document.createElement("li");
+        li.textContent = item;
+        list.appendChild(li);
+    });
+}
+
+async function loadStudents() {
+  const select = document.getElementById("studentSelect");
+  try {
+    const response = await fetch("/api/students");
+    if (!response.ok) throw new Error("Could not load students.");
+    const students = await response.json();
+
+    select.replaceChildren();
+    students.forEach(student => {
+      const option = document.createElement("option");
+      option.value = student.id;
+      option.textContent = student.name;
+      select.appendChild(option);
+    });
+
+    if (!students.length) {
+      select.add(new Option("Create a student profile first", ""));
+    }
+
+    select.onchange = loadDashboard;
+    if (students.length) await loadDashboard();
+  } catch (error) {
+    document.getElementById("profileStatus").textContent = error.message;
+  }
+}
+
+async function createStudent() {
+  const name = document.getElementById("newStudentName").value.trim();
+  const status = document.getElementById("profileStatus");
+  if (!name) {
+    status.textContent = "Enter a student name first.";
+    return;
+  }
+
+  try {
+    const response = await fetch("/api/students", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({name})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Could not create profile.");
+
+    document.getElementById("newStudentName").value = "";
+    await loadStudents();
+    document.getElementById("studentSelect").value = data.id;
+    await loadDashboard();
+    status.textContent = "Student profile created.";
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+async function loadDashboard() {
+  const id = document.getElementById("studentSelect").value;
+  const panel = document.getElementById("dashboard");
+  if (!id) {
+    panel.style.display = "none";
+    return;
+  }
+
+  try {
+    const response = await fetch(`/api/dashboard/${encodeURIComponent(id)}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Dashboard unavailable.");
+
+    panel.style.display = "block";
+    document.getElementById("dashboardName").textContent =
+      `Learning Dashboard: ${data.student.name}`;
+    document.getElementById("totalAttempts").textContent = data.total_attempts;
+    document.getElementById("averageScore").textContent =
+      data.average_score == null ? "—" : data.average_score + "%";
+    document.getElementById("latestScore").textContent =
+      data.latest_score == null ? "—" : data.latest_score + "%";
+    document.getElementById("nextDifficulty").textContent = data.next_difficulty;
+
+    showList("dashboardWeak", data.weak_topics);
+    showList("dashboardStrong", data.strong_topics);
+
+    document.getElementById("practiceAttempts").textContent =
+      data.total_practice_attempts ?? 0;
+    document.getElementById("practiceAverage").textContent =
+      data.average_practice_score == null ? "—" : data.average_practice_score + "%";
+    document.getElementById("practiceCorrect").textContent =
+      data.correct_answers ?? 0;
+    document.getElementById("practiceIncorrect").textContent =
+      data.incorrect_answers ?? 0;
+
+    showList("topicPerformance", (data.topic_performance || []).map(
+      x => `${x.lesson_topic}: ${x.average_score}% average (${x.attempts} attempts)`
+    ));
+    showList("practiceHistory", (data.practice_history || []).map(
+      x => `${x.lesson_topic}: ${x.score}/100 - ${x.is_correct ? "Correct" : "Incorrect"}`
+    ));
+  } catch (error) {
+    document.getElementById("profileStatus").textContent = error.message;
+  }
+}
+
+function renderPracticeQuestions(questions, studentId, syllabus, topic) {
+  const container = document.getElementById("lessonQuestions");
+  container.replaceChildren();
+
+  (questions || []).forEach((question, index) => {
+    const card = document.createElement("div");
+    card.style.margin = "16px 0";
+    card.style.padding = "14px";
+    card.style.border = "1px solid #7589ff";
+    card.style.borderRadius = "10px";
+
+    const heading = document.createElement("h4");
+    heading.textContent = `Question ${index + 1}: ${question}`;
+
+    const answer = document.createElement("textarea");
+    answer.placeholder = "Write your answer here...";
+    answer.rows = 3;
+    answer.style.width = "100%";
+    answer.style.boxSizing = "border-box";
+
+    const button = document.createElement("button");
+    button.textContent = "Submit Answer";
+    const status = document.createElement("p");
+
+    button.onclick = async () => {
+      if (!answer.value.trim()) {
+        status.textContent = "Enter your answer first.";
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = "Evaluating...";
+
+      try {
+        const response = await fetch("/api/practice", {
+          method: "POST",
+          headers: {"Content-Type": "application/json"},
+          body: JSON.stringify({
+            student_id: studentId,
+            syllabus,
+            lesson_topic: topic,
+            question,
+            answer: answer.value.trim()
+          })
+        });
+
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Evaluation failed.");
+
+        status.textContent =
+          `Score: ${result.score}/100\n` +
+          `Correct: ${result.is_correct ? "Yes" : "Not yet"}\n` +
+          `Feedback: ${result.feedback}\n` +
+          `Misconception: ${result.misconception || "None"}`;
+
+        answer.disabled = true;
+        button.textContent = "Evaluated";
+        await loadDashboard();
+      } catch (error) {
+        status.textContent = "Error: " + error.message;
+        button.disabled = false;
+        button.textContent = "Try Again";
+      }
+    };
+
+    card.append(heading, answer, button, status);
+    container.appendChild(card);
+  });
+}
+
+async function generateLesson() {
+  const student_id = document.getElementById("studentSelect").value;
+  const syllabus = document.getElementById("syllabus").value.trim();
+  const button = document.getElementById("lessonBtn");
+  const status = document.getElementById("lessonStatus");
+  const result = document.getElementById("lessonResult");
+
+  if (!student_id) {
+    status.textContent = "Create or select a student profile first.";
+    return;
+  }
+  if (!syllabus) {
+    status.textContent = "Enter a subject or syllabus first.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Generating...";
+  status.textContent = "Your AI tutor is preparing a personalised lesson.";
+  result.style.display = "none";
+
+  try {
+    const response = await fetch("/api/lesson", {
+      method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({student_id, syllabus})
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Lesson generation failed.");
+
+    document.getElementById("lessonTitle").textContent = data.lesson_title;
+    document.getElementById("lessonTopic").textContent = data.target_topic;
+    document.getElementById("lessonObjective").textContent = data.learning_objective;
+    document.getElementById("lessonExplanation").textContent = data.explanation;
+    document.getElementById("lessonExample").textContent = data.worked_example;
+
+    renderPracticeQuestions(
+      data.practice_questions, student_id, syllabus, data.target_topic
+    );
+    showList("lessonTakeaways", data.key_takeaways);
+
+    result.style.display = "block";
+    status.textContent = "Personalised lesson generated successfully!";
+    result.scrollIntoView({behavior: "smooth"});
+  } catch (error) {
+    status.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = "Generate Adaptive Lesson";
+  }
+}
+
+document.addEventListener("DOMContentLoaded", loadStudents);
+
+</script>
+
+</body>
+</html>
