@@ -57,6 +57,36 @@ def init_db():
                 FOREIGN KEY(student_id) REFERENCES students(id) ON DELETE CASCADE
             )
         """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS practice_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                student_id INTEGER NOT NULL,
+                syllabus TEXT NOT NULL,
+                lesson_topic TEXT NOT NULL,
+                question TEXT NOT NULL,
+                answer TEXT NOT NULL,
+                score INTEGER NOT NULL,
+                is_correct INTEGER NOT NULL,
+                feedback TEXT NOT NULL,
+                misconception TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                FOREIGN KEY(student_id) REFERENCES students(id)
+            )
+        """)
+
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS student_memory (
+                student_id INTEGER PRIMARY KEY,
+                learning_preferences TEXT DEFAULT '{}',
+                mastered_topics TEXT DEFAULT '[]',
+                recurring_misconceptions TEXT DEFAULT '[]',
+                preferred_difficulty TEXT DEFAULT 'beginner',
+                updated_at TEXT DEFAULT '',
+                FOREIGN KEY(student_id) REFERENCES students(id)
+            )
+        """)
+
         conn.execute("""
             CREATE INDEX IF NOT EXISTS idx_attempts_student_created
             ON attempts(student_id, created_at DESC)
