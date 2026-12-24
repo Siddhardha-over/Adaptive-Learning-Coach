@@ -220,6 +220,7 @@
 <script>
 async function analyzeAnswer() {
     const syllabus = document.getElementById("syllabus").value.trim();
+  const question = document.getElementById("question").value.trim();
     const question = document.getElementById("question").value.trim();
     const answer = document.getElementById("answer").value.trim();
 
@@ -481,7 +482,7 @@ async function generateLesson() {
     const response = await fetch("/api/lesson", {
       method: "POST",
       headers: {"Content-Type": "application/json"},
-      body: JSON.stringify({student_id, syllabus})
+      body: JSON.stringify({student_id, syllabus, question})
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Lesson generation failed.");

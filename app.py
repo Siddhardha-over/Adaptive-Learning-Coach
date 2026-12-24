@@ -413,6 +413,7 @@ Score must be an integer from 0 to 100. Arrays must be JSON arrays.
 def generate_lesson():
     data = request.get_json(silent=True) or {}
     requested_syllabus = str(data.get("syllabus", "")).strip()
+    requested_question = str(data.get("question", "")).strip()
 
     try:
         student_id = int(data.get("student_id"))
@@ -572,42 +573,18 @@ Use this saved memory when teaching:
 Student: {student['name']}
 
 Requested subject or syllabus:
-{requested_syllabus or "Use the student's previous assessment subjects if available."}
+{requested_syllabus}
 
-Keep the lesson relevant to the requested subject. Use previous assessment
-history to identify knowledge gaps within that subject where possible.
+STUDENT'S EXACT REQUESTED QUESTION:
+{requested_question}
 
-Recurring weak topics:
-{recurring_weak_topics}
-
-Recent learning history:
-{history_context or "No previous assessments available."}
-
-Recent practice history:
-{practice_context or "No previous practice attempts available."}
-
-Topics with incorrect practice attempts:
-{practice_weak_topics or "No incorrect practice topics recorded."}
-
-When generating the lesson, follow these selection rules:
-
-1. Consider both assessment history and practice history.
-2. Use the current active weakness lists as the primary signals:
-   - Recurring assessment weaknesses: {recurring_weak_topics}
-   - Active practice weaknesses: {practice_weak_topics}
-3. If either active weakness list contains topics, prioritise the most important unresolved concept.
-4. A historical incorrect answer must not override a newer correct practice result for the same topic.
-5. If a topic's latest practice result is correct, do not select it as the main remedial lesson topic solely because an older attempt was incorrect.
-6. One correct answer is evidence of progress, not proof of permanent mastery. The topic may be revisited later for reinforcement.
-7. IMPORTANT: If both active weakness lists are empty, switch to progression mode:
-   - Select the next logical, not-yet-covered concept within the requested subject or syllabus.
-   - Build on the student's demonstrated understanding and relevant prerequisites.
-   - Do not repeat the previous practice topic as the main lesson merely because it appears in historical records.
-   - Clearly advance the student's learning rather than generating another remedial lesson.
-8. Stay within the requested subject or syllabus.
-
-Create a personalised lesson based on the rules above.
-If there is no learning history, create a beginner-friendly introductory lesson.
+MANDATORY TOPIC RULES:
+1. Teach the exact question entered by the student.
+2. Do not replace it with a general subject introduction or another topic.
+3. Previous weaknesses must never override the current question.
+4. Use learning history only to personalise explanation, examples and difficulty.
+5. Cover every important part of the requested question.
+6. Stay within the requested subject.
 
 Return valid JSON with exactly these fields:
 {{
@@ -656,20 +633,58 @@ for the student's demonstrated level.
                 "All lesson models failed: " + " | ".join(errors)
             )
 
-        try:
-            lesson = json.loads(response.text)
-        except json.JSONDecodeError:
-            app.logger.warning("Malformed lesson JSON. Retrying.")
-            retry_prompt = prompt + """
-Return only valid JSON. No Markdown fences, no trailing commas.
-Escape special characters and ensure every string is properly quoted.
+        lesson = None
+        last_text = ""
+
+        retry_prompt = prompt + """
+IMPORTANT: Return one complete, valid JSON object only.
+Do not use Markdown fences or additional text.
+Include every required field with the correct data type.
 """
-            retry_response = client.models.generate_content(
-                model=lesson_model,
-                contents=retry_prompt,
-                config={"response_mime_type": "application/json"}
+
+        for parse_attempt in range(3):
+            try:
+                if parse_attempt == 0:
+                    candidate_response = response
+                else:
+                    app.logger.warning(
+                        "Retrying lesson JSON generation: attempt %s",
+                        parse_attempt + 1
+                    )
+                    candidate_response = client.models.generate_content(
+                        model=lesson_model,
+                        contents=retry_prompt,
+                        config={"response_mime_type": "application/json"}
+                    )
+
+                last_text = getattr(candidate_response, "text", "") or ""
+                cleaned_text = last_text.strip()
+
+                if cleaned_text.startswith("```"):
+                    cleaned_text = cleaned_text.split("\\n", 1)[-1]
+                    if cleaned_text.rstrip().endswith("```"):
+                        cleaned_text = cleaned_text.rstrip()[:-3].strip()
+
+                parsed_lesson = json.loads(cleaned_text)
+
+                if not isinstance(parsed_lesson, dict):
+                    raise ValueError("Lesson response is not a JSON object.")
+
+                lesson = parsed_lesson
+                break
+
+            except Exception:
+                app.logger.exception(
+                    "Lesson JSON attempt %s failed",
+                    parse_attempt + 1
+                )
+
+        if lesson is None:
+            raise json.JSONDecodeError(
+                "Unable to generate valid lesson JSON",
+                last_text,
+                0
             )
-            lesson = json.loads(retry_response.text)
 
         required_fields = [
             "lesson_title", "target_topic", "learning_objective",
